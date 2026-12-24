@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
                     Text(if (running) "Прокси работает" else "Прокси остановлен")
                     OutlinedTextField(port, { port = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("Порт") })
                     OutlinedTextField(secret, { secret = it }, Modifier.fillMaxWidth(), label = { Text("Secret (необязательно)") })
-                    Button(Modifier.fillMaxWidth(), onClick = {
+                    Button(onClick = {
                         if (running) {
                             stopService(Intent(this@MainActivity, ProxyService::class.java))
                             NativeBridge.stop()
@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                             ContextCompat.startForegroundService(this@MainActivity, intent)
                             running = true
                         }
-                    }) { Text(if (running) "Остановить" else "Запустить") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (running) "Остановить" else "Запустить") }
                     if (links.isNotBlank()) Text(links)
                     if (running) Text("Активных подключений: ${NativeBridge.activeConnections()}")
                 }
