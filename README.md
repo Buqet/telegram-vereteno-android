@@ -29,3 +29,5 @@ cargo install cargo-ndk
 ## Релизы
 
 GitHub Actions собирает APK только при push tag вида `android-v*`, например `android-v0.1.0`. Rust-релизы используют собственные tags и workflow в основном репозитории.
+
+Сборка разделяется по ABI: `arm64-v8a`, `armeabi-v7a` и `x86_64`. Для ручного тестирования workflow также публикует подписанный debug APK; release APK остаётся unsigned до добавления production signing key.

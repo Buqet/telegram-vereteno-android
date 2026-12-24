@@ -29,9 +29,9 @@ jobs:
           gradle-version: '8.10'
       - name: Install cargo-ndk
         run: cargo install cargo-ndk
-      - name: Build release APK
-        run: gradle assembleRelease --no-daemon
+      - name: Build signed debug and release APKs
+        run: gradle assembleDebug assembleRelease --no-daemon
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: app/build/outputs/apk/**/*.apk
