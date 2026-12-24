@@ -17,8 +17,13 @@ object NativeBridge {
         if (loadError == null) nativeActiveConnections() else 0
     }.getOrDefault(0)
 
+    fun links(): String = runCatching {
+        if (loadError == null) nativeLinks() else "ERROR: $loadError"
+    }.getOrDefault("")
+
     private external fun nativeStart(port: Int, secret: String): String
     private external fun nativeStop()
     private external fun nativeStatus(): Int
     private external fun nativeActiveConnections(): Long
+    private external fun nativeLinks(): String
 }

@@ -44,3 +44,17 @@ pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStatus(_env: J
 pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeActiveConnections(_env: JNIEnv, _class: JClass) -> jlong {
     HANDLE.lock().unwrap().as_ref().map(|h| h.stats().connections_active as jlong).unwrap_or(0)
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeLinks(
+    env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let links = HANDLE
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|handle| handle.links().join("\n"))
+        .unwrap_or_default();
+    env.new_string(links).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}

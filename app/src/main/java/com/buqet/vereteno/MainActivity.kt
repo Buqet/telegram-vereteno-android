@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -34,6 +35,14 @@ class MainActivity : ComponentActivity() {
         var port by remember { mutableStateOf("1443") }
         var secret by remember { mutableStateOf("") }
         var links by remember { mutableStateOf("") }
+
+        LaunchedEffect(running) {
+            while (running) {
+                val currentLinks = NativeBridge.links()
+                if (currentLinks.isNotBlank()) links = currentLinks
+                delay(500)
+            }
+        }
 
         MaterialTheme {
             Surface(Modifier.fillMaxSize()) {
@@ -54,7 +63,16 @@ class MainActivity : ComponentActivity() {
                             running = true
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (running) "Остановить" else "Запустить") }
-                    if (links.isNotBlank()) Text(links)
+                    if (links.isNotBlank()) {
+                        val generatedSecret = links.lineSequence()
+                            .firstOrNull()
+                            ?.substringAfter("secret=", "")
+                            .orEmpty()
+                        Text("Сгенерированный secret", style = MaterialTheme.typography.titleMedium)
+                        Text(generatedSecret, style = MaterialTheme.typography.bodyMedium)
+                        Text("Proxy-ссылка", style = MaterialTheme.typography.titleMedium)
+                        Text(links, style = MaterialTheme.typography.bodySmall)
+                    }
                     if (running) Text("Активных подключений: ${NativeBridge.activeConnections()}")
                 }
             }
