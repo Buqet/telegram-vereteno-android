@@ -1,7 +1,11 @@
 package com.buqet.vereteno
 
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -35,6 +40,7 @@ class MainActivity : ComponentActivity() {
         var port by remember { mutableStateOf("1443") }
         var secret by remember { mutableStateOf("") }
         var links by remember { mutableStateOf("") }
+        val context = LocalContext.current
 
         LaunchedEffect(running) {
             while (running) {
@@ -70,8 +76,27 @@ class MainActivity : ComponentActivity() {
                             .orEmpty()
                         Text("Сгенерированный secret", style = MaterialTheme.typography.titleMedium)
                         Text(generatedSecret, style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = {
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Vereteno secret", generatedSecret))
+                            Toast.makeText(context, "Secret скопирован", Toast.LENGTH_SHORT).show()
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Копировать secret") }
                         Text("Proxy-ссылка", style = MaterialTheme.typography.titleMedium)
                         Text(links, style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = {
+                            val proxyLink = links.lineSequence().firstOrNull().orEmpty()
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Vereteno proxy link", proxyLink))
+                            Toast.makeText(context, "Ссылка скопирована", Toast.LENGTH_SHORT).show()
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Копировать ссылку") }
+                        Button(onClick = {
+                            val proxyLink = links.lineSequence().firstOrNull().orEmpty()
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(proxyLink)))
+                            }.onFailure {
+                                Toast.makeText(context, "Telegram не найден", Toast.LENGTH_SHORT).show()
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Открыть в Telegram") }
                     }
                     if (running) Text("Активных подключений: ${NativeBridge.activeConnections()}")
                 }
