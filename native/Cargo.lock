@@ -650,7 +650,7 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 [[package]]
 name = "vereteno"
 version = "0.1.0"
-source = "git+https://github.com/Buqet/telegram-vereteno.git?rev=1304ffcd3e722777cc2b9d2eb0a5afb0d4066a82#1304ffcd3e722777cc2b9d2eb0a5afb0d4066a82"
+source = "git+https://github.com/Buqet/telegram-vereteno.git?tag=v0.1.0#1304ffcd3e722777cc2b9d2eb0a5afb0d4066a82"
 dependencies = [
  "aes",
  "base64",
