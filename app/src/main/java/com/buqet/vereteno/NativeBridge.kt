@@ -1,9 +1,24 @@
 package com.buqet.vereteno
 
 object NativeBridge {
-    init { System.loadLibrary("vereteno_android") }
-    external fun start(port: Int, secret: String): String
-    external fun stop()
-    external fun status(): Int
-    external fun activeConnections(): Long
+    private val loadError: String? = runCatching {
+        System.loadLibrary("vereteno_android")
+    }.exceptionOrNull()?.let { "Не удалось загрузить native-библиотеку: ${it.message}" }
+
+    fun start(port: Int, secret: String): String = runCatching {
+        loadError ?: nativeStart(port, secret)
+    }.getOrElse { "ERROR: ${it.message ?: it.javaClass.simpleName}" }
+
+    fun stop() = runCatching { if (loadError == null) nativeStop() }
+
+    fun status(): Int = runCatching { if (loadError == null) nativeStatus() else 0 }.getOrDefault(0)
+
+    fun activeConnections(): Long = runCatching {
+        if (loadError == null) nativeActiveConnections() else 0
+    }.getOrDefault(0)
+
+    private external fun nativeStart(port: Int, secret: String): String
+    private external fun nativeStop()
+    private external fun nativeStatus(): Int
+    private external fun nativeActiveConnections(): Long
 }

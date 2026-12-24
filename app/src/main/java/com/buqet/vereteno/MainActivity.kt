@@ -45,7 +45,6 @@ class MainActivity : ComponentActivity() {
                     Button(onClick = {
                         if (running) {
                             stopService(Intent(this@MainActivity, ProxyService::class.java))
-                            NativeBridge.stop()
                             running = false
                         } else {
                             val intent = Intent(this@MainActivity, ProxyService::class.java).apply {

@@ -18,8 +18,13 @@ class ProxyService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification("Прокси запускается"))
         Thread {
-            val links = NativeBridge.start(intent?.getIntExtra("port", 1443) ?: 1443, intent?.getStringExtra("secret") ?: "")
-            updateNotification(if (links.startsWith("ERROR:")) links else "Прокси работает")
+            try {
+                val links = NativeBridge.start(intent?.getIntExtra("port", 1443) ?: 1443, intent?.getStringExtra("secret") ?: "")
+                updateNotification(if (links.startsWith("ERROR:")) links else "Прокси работает")
+            } catch (error: Throwable) {
+                updateNotification("Ошибка запуска: ${error.message ?: error.javaClass.simpleName}")
+                stopSelf()
+            }
         }.start()
         return START_STICKY
     }

@@ -14,7 +14,7 @@ fn runtime() -> &'static Runtime {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_start(
+pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStart(
     mut env: JNIEnv,
     _class: JClass,
     port: jint,
@@ -31,16 +31,16 @@ pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_start(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_stop(_env: JNIEnv, _class: JClass) {
+pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStop(_env: JNIEnv, _class: JClass) {
     if let Some(handle) = HANDLE.lock().unwrap().take() { runtime().block_on(handle.stop()); }
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_status(_env: JNIEnv, _class: JClass) -> jint {
+pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStatus(_env: JNIEnv, _class: JClass) -> jint {
     if HANDLE.lock().unwrap().is_some() { 1 } else { 0 }
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_active_connections(_env: JNIEnv, _class: JClass) -> jlong {
+pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeActiveConnections(_env: JNIEnv, _class: JClass) -> jlong {
     HANDLE.lock().unwrap().as_ref().map(|h| h.stats().connections_active as jlong).unwrap_or(0)
 }
