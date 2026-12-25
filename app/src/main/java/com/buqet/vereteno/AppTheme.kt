@@ -20,4 +20,6 @@ enum class AppTheme(
     Raven("Ворон", R.drawable.bg_raven, 0.3f, Color(0xFFEF4D5E), Color(0xFFB02537), Color(0xFF64121F), Color(0xFF0E0609), Color(0xFF1B0D12), Color(0xFFA87E87)),
     Angel("Ангел", R.drawable.bg_angel, 0.0f, Color(0xFFC9BDEB), Color(0xFF7A6E9E), Color(0xFF4A4266), Color(0xFF0D0B14), Color(0xFF191622), Color(0xFF9D98AE)),
     Slime("Слизь", R.drawable.bg_slime, 0.38f, Color(0xFFAAA8CC), Color(0xFF55536F), Color(0xFF302F42), Color(0xFF07070B), Color(0xFF121219), Color(0xFF8B8A9C)),
+    Cat("Кошка", R.drawable.bg_cat, 0.25f, Color(0xFF7FE39B), Color(0xFF2F9E5B), Color(0xFF175C35), Color(0xFF06110B), Color(0xFF0D1D13), Color(0xFF8FB69B)),
+    NewYear("Новый год", R.drawable.bg_newyear, 0.12f, Color(0xFF8EC5FF), Color(0xFF2F6FDE), Color(0xFF173B7A), Color(0xFF050A1E), Color(0xFF0B142F), Color(0xFF9DB4D8)),
 }
