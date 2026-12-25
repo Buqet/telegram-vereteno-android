@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
@@ -46,7 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +60,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -66,10 +69,12 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 
-private val Purple = Color(0xFF6B3FC5)
-private val PurpleDark = Color(0xFF4B278E)
-private val Lavender = Color(0xFFF0EBFF)
-private val PageBackground = Color(0xFFF9F7FF)
+private val Purple = Color(0xFF9B5CFF)
+private val PurpleDark = Color(0xFFD7B8FF)
+private val Lavender = Color(0xCC17112F)
+private val PageBackground = Color(0xFF060413)
+private val TextPrimary = Color(0xFFF3EAFF)
+private val TextSecondary = Color(0xFFC9B8E8)
 private val ActiveGreen = Color(0xFF65D37E)
 
 class MainActivity : ComponentActivity() {
@@ -102,21 +107,36 @@ class MainActivity : ComponentActivity() {
         val primaryLink = links.lineSequence().firstOrNull().orEmpty()
 
         MaterialTheme(
-            colorScheme = lightColorScheme(
+            colorScheme = darkColorScheme(
                 primary = Purple,
                 secondary = Purple,
                 background = PageBackground,
-                surface = Color.White
+                surface = Color(0xFF100B22),
+                onPrimary = Color.White,
+                onBackground = TextPrimary,
+                onSurface = TextPrimary
             )
         ) {
-            Surface(color = PageBackground, modifier = Modifier.fillMaxSize()) {
+            Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(R.drawable.vereteno_background),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                     Box(
                         Modifier
-                            .align(Alignment.TopEnd)
-                            .size(180.dp)
-                            .clip(RoundedCornerShape(bottomStart = 120.dp))
-                            .background(Color(0xFFEDE4FF))
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(0x66060413),
+                                        Color(0x99060413),
+                                        Color(0xDD060413)
+                                    )
+                                )
+                            )
                     )
                     Column(
                         Modifier
@@ -169,12 +189,12 @@ class MainActivity : ComponentActivity() {
                         }
 
                         if (generatedSecret.isNotBlank()) {
-                            Text("Сгенерированный secret", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF161323))
+                            Text("Сгенерированный secret", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                             CopyCard(
                                 value = generatedSecret,
                                 onCopy = { copy(context, generatedSecret, "Secret скопирован") }
                             )
-                            Text("Прокси-ссылка", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF161323))
+                            Text("Прокси-ссылка", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                             CopyCard(
                                 value = primaryLink,
                                 onCopy = { copy(context, primaryLink, "Ссылка скопирована") }
@@ -186,7 +206,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 modifier = Modifier.fillMaxWidth().height(54.dp),
                                 shape = RoundedCornerShape(28.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Purple)
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Purple)
                             ) {
                                 Icon(Icons.Default.Send, null)
                                 Spacer(Modifier.width(10.dp))
@@ -210,10 +231,10 @@ class MainActivity : ComponentActivity() {
             ) { Icon(Icons.Default.Radio, null, tint = Color.White, modifier = Modifier.size(42.dp)) }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("Vereteno", fontSize = 31.sp, fontWeight = FontWeight.Bold, color = Color(0xFF100B1C))
-                Text("Прокси работает", fontSize = 18.sp, color = Color(0xFF665B7F))
+                Text("Vereteno", fontSize = 31.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Прокси работает", fontSize = 18.sp, color = TextSecondary)
             }
-            IconButton(onClick = onSettings, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0xFFECE4FF))) {
+            IconButton(onClick = onSettings, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0x661F1240))) {
                 Icon(Icons.Default.Settings, "Настройки", tint = PurpleDark)
             }
         }
@@ -223,19 +244,19 @@ class MainActivity : ComponentActivity() {
     private fun StatusCard(running: Boolean, port: String) {
         Card(
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = if (running) Color(0xFFE4F4EC) else Color(0xFFF0EBFF)),
+            colors = CardDefaults.cardColors(containerColor = if (running) Color(0xCC142D27) else Lavender),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(if (running) ActiveGreen else Color(0xFFB7A9D8)))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (running) "Прокси активен" else "Прокси остановлен", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A1724))
-                    Text("Порт: ${port.ifBlank { "1443" }}", fontSize = 18.sp, color = Color(0xFF5C5470))
+                    Text(if (running) "Прокси активен" else "Прокси остановлен", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text("Порт: ${port.ifBlank { "1443" }}", fontSize = 18.sp, color = TextSecondary)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
                     repeat(5) { index ->
-                        Box(Modifier.width(8.dp).height((14 + index * 9).dp).clip(RoundedCornerShape(5.dp)).background(if (running) ActiveGreen else Color(0xFFC6BBDD)))
+                        Box(Modifier.width(8.dp).height((14 + index * 9).dp).clip(RoundedCornerShape(5.dp)).background(if (running) ActiveGreen else Color(0xFF5A467D)))
                     }
                 }
             }
@@ -278,7 +299,7 @@ class MainActivity : ComponentActivity() {
     private fun CopyCard(value: String, onCopy: () -> Unit) {
         Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Lavender), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(value, modifier = Modifier.weight(1f), fontSize = 16.sp, color = Color(0xFF393047))
+                Text(value, modifier = Modifier.weight(1f), fontSize = 16.sp, color = TextSecondary)
                 IconButton(onClick = onCopy) { Icon(Icons.Default.ContentCopy, "Копировать", tint = Purple) }
             }
         }
@@ -290,7 +311,7 @@ class MainActivity : ComponentActivity() {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Group, null, tint = Purple, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(16.dp))
-                Text("Активных подключений: $active", fontSize = 17.sp, color = Color(0xFF393047))
+                Text("Активных подключений: $active", fontSize = 17.sp, color = TextSecondary)
             }
         }
     }
