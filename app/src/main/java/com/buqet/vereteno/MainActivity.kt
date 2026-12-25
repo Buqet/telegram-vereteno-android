@@ -12,7 +12,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -124,7 +122,7 @@ private fun VeretenoScreen() {
                     Brush.verticalGradient(0.6f to Color.Transparent, 1f to theme.background)
                 )
             )
-            Snowfall(theme == AppTheme.NewYear)
+            if (theme == AppTheme.NewYear) Snowfall()
 
             Column(
                 Modifier
@@ -358,48 +356,6 @@ private fun EditDialog(
         confirmButton = { TextButton({ onSave(value) }, enabled = valid) { Text("Сохранить") } },
         dismissButton = { TextButton(onDismiss) { Text("Отмена") } },
     )
-}
-
-/**
- * Лёгкий снег только для новогодней темы.
- * Рисуем редкие снежинки на Canvas и обновляем только этот слой раз в 50 мс,
- * чтобы не возвращать тяжёлые анимации, из-за которых были фризы.
- */
-@Composable
-private fun Snowfall(enabled: Boolean) {
-    if (!enabled) return
-    var tick by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(50)
-            tick++
-        }
-    }
-    val flakes = remember {
-        List(28) { i ->
-            val seed = (i * 37 + 11).toFloat()
-            Triple(
-                seed / 37f % 1f,
-                (seed * 1.7f % 1f),
-                1.2f + (i % 4),
-            )
-        }
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        flakes.forEachIndexed { index, (x, y, r) ->
-            val speed = 0.018f + (index % 5) * 0.004f
-            val yy = ((y + tick * speed) % 1f) * h
-            val sway = kotlin.math.sin((tick * 0.03 + index).toDouble()).toFloat() * 6f
-            val xx = (x * w + sway + w) % w
-            drawCircle(
-                color = Color.White.copy(alpha = 0.55f),
-                radius = r,
-                center = Offset(xx, yy),
-            )
-        }
-    }
 }
 
 private fun toastStopFirst(context: Context) =
