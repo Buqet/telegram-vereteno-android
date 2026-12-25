@@ -16,12 +16,16 @@ class ProxyService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastError = null
         startForeground(NOTIFICATION_ID, notification("Прокси запускается"))
         Thread {
             try {
-                val links = NativeBridge.start(intent?.getIntExtra("port", 1443) ?: 1443, intent?.getStringExtra("secret") ?: "")
+                val settings = Settings(this)
+                val links = NativeBridge.start(settings.port, settings.secret)
+                if (links.startsWith("ERROR:")) lastError = links
                 updateNotification(if (links.startsWith("ERROR:")) links else "Прокси работает")
             } catch (error: Throwable) {
+                lastError = "ERROR: ${error.message ?: error.javaClass.simpleName}"
                 updateNotification("Ошибка запуска: ${error.message ?: error.javaClass.simpleName}")
                 stopSelf()
             }
@@ -46,5 +50,10 @@ class ProxyService : Service() {
     private fun updateNotification(text: String) = getSystemService(NotificationManager::class.java)
         .notify(NOTIFICATION_ID, notification(text))
 
-    companion object { private const val CHANNEL = "vereteno_proxy"; private const val NOTIFICATION_ID = 1001 }
+    companion object {
+        /** Ошибка последнего запуска, её читает экран. */
+        @Volatile var lastError: String? = null
+        private const val CHANNEL = "vereteno_proxy"
+        private const val NOTIFICATION_ID = 1001
+    }
 }

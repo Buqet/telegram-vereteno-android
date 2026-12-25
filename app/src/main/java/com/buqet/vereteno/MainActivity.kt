@@ -2,303 +2,361 @@ package com.buqet.vereteno
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.Radio
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 
-private val Purple = Color(0xFF9B5CFF)
-private val PurpleDark = Color(0xFFD7B8FF)
-private val Lavender = Color(0xCC17112F)
-private val PageBackground = Color(0xFF060413)
-private val TextPrimary = Color(0xFFF3EAFF)
-private val TextSecondary = Color(0xFFC9B8E8)
-private val ActiveGreen = Color(0xFF65D37E)
+private val TextPrimary = Color(0xFFF3F0FA)
+
+private enum class Editing { Port, Secret }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent { VeretenoScreen() }
     }
+}
 
-    @Composable
-    private fun VeretenoScreen() {
-        var running by remember { mutableStateOf(false) }
-        var port by remember { mutableStateOf("1443") }
-        var secretInput by remember { mutableStateOf("") }
-        var links by remember { mutableStateOf("") }
-        var secretVisible by remember { mutableStateOf(false) }
-        val context = LocalContext.current
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VeretenoScreen() {
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
 
-        LaunchedEffect(running) {
-            while (running) {
-                val currentLinks = NativeBridge.links()
-                if (currentLinks.isNotBlank()) links = currentLinks
-                delay(500)
+    var theme by remember { mutableStateOf(settings.theme) }
+    var port by remember { mutableStateOf(settings.port) }
+    var secret by remember { mutableStateOf(settings.secret) }
+    var running by remember { mutableStateOf(NativeBridge.status() == 1) }
+    var link by remember { mutableStateOf("") }
+    var active by remember { mutableStateOf(0L) }
+    var editing by remember { mutableStateOf<Editing?>(null) }
+    var showThemes by remember { mutableStateOf(false) }
+
+    fun stop() {
+        context.stopService(Intent(context, ProxyService::class.java))
+        running = false
+        link = ""
+        active = 0
+    }
+
+    LaunchedEffect(running) {
+        while (running) {
+            val error = ProxyService.lastError
+            if (error != null) {
+                Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                stop()
+                break
             }
-        }
-
-        val generatedSecret = links.lineSequence()
-            .firstOrNull()
-            ?.substringAfter("secret=", "")
-            .orEmpty()
-        val primaryLink = links.lineSequence().firstOrNull().orEmpty()
-
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = Purple,
-                secondary = Purple,
-                background = PageBackground,
-                surface = Color(0xFF100B22),
-                onPrimary = Color.White,
-                onBackground = TextPrimary,
-                onSurface = TextPrimary
-            )
-        ) {
-            Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize()) {
-                    Image(
-                        painter = painterResource(R.drawable.vereteno_background),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color(0x55060413),
-                                        Color(0xAA060413),
-                                        Color(0xF5060413)
-                                    )
-                                )
-                            )
-                    )
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Spacer(Modifier.height(64.dp))
-                        Button(
-                            onClick = {
-                                if (running) {
-                                    context.stopService(Intent(context, ProxyService::class.java))
-                                    running = false
-                                } else {
-                                    val intent = Intent(context, ProxyService::class.java).apply {
-                                        putExtra("port", port.toIntOrNull() ?: 1443)
-                                        putExtra("secret", secretInput)
-                                    }
-                                    ContextCompat.startForegroundService(context, intent)
-                                    running = true
-                                }
-                            },
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .width(220.dp)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                        ) {
-                            Icon(if (running) Icons.Default.Power else Icons.Default.Radio, null, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (running) "Остановить" else "Запустить", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        StatusCard(running = running, port = port)
-                        InputCard(
-                            icon = Icons.Default.Power,
-                            label = "Порт",
-                            value = port,
-                            onValueChange = { port = it.filter(Char::isDigit) },
-                            keyboardSecret = false
-                        )
-                        InputCard(
-                            icon = Icons.Default.Lock,
-                            label = "Secret (необязательно)",
-                            value = secretInput,
-                            onValueChange = { secretInput = it },
-                            keyboardSecret = true,
-                            secretVisible = secretVisible,
-                            onToggleSecret = { secretVisible = !secretVisible }
-                        )
-                        if (generatedSecret.isNotBlank()) {
-                            Text("Сгенерированный secret", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                            CopyCard(
-                                value = generatedSecret,
-                                onCopy = { copy(context, generatedSecret, "Secret скопирован") }
-                            )
-                            Text("Прокси-ссылка", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                            CopyCard(
-                                value = primaryLink,
-                                onCopy = { copy(context, primaryLink, "Ссылка скопирована") }
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(primaryLink))) }
-                                        .onFailure { Toast.makeText(context, "Telegram не найден", Toast.LENGTH_SHORT).show() }
-                                },
-                                modifier = Modifier.fillMaxWidth().height(46.dp),
-                                shape = RoundedCornerShape(23.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Purple)
-                            ) {
-                                Icon(Icons.Default.Send, null)
-                                Spacer(Modifier.width(10.dp))
-                                Text("Открыть в Telegram", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            ConnectionsCard(NativeBridge.activeConnections())
-                        }
-                        Spacer(Modifier.height(18.dp))
-                    }
-                }
-            }
+            link = NativeBridge.links().lineSequence().firstOrNull().orEmpty()
+            active = NativeBridge.activeConnections()
+            delay(500)
         }
     }
 
-    @Composable
-    private fun StatusCard(running: Boolean, port: String) {
-        Card(
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = if (running) Color(0xCC142D27) else Lavender),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(28.dp).clip(CircleShape).background(if (running) ActiveGreen else Color(0xFFB7A9D8)))
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (running) "Прокси активен" else "Прокси остановлен", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text("Порт: ${port.ifBlank { "1443" }}", fontSize = 18.sp, color = TextSecondary)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
-                    repeat(5) { index ->
-                        Box(Modifier.width(8.dp).height((14 + index * 9).dp).clip(RoundedCornerShape(5.dp)).background(if (running) ActiveGreen else Color(0xFF5A467D)))
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun InputCard(
-        icon: androidx.compose.ui.graphics.vector.ImageVector,
-        label: String,
-        value: String,
-        onValueChange: (String) -> Unit,
-        keyboardSecret: Boolean,
-        secretVisible: Boolean = false,
-        onToggleSecret: (() -> Unit)? = null
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = theme.accent,
+            onPrimary = Color.White,
+            surface = theme.card,
+            surfaceContainer = theme.card,
+            surfaceContainerHigh = theme.card,
+            surfaceContainerLow = theme.card,
+            onSurface = TextPrimary,
+            onSurfaceVariant = theme.muted,
+        )
     ) {
-        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Lavender), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = Purple, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.width(14.dp))
+        BoxWithConstraints(Modifier.fillMaxSize().background(theme.background)) {
+            val header = maxHeight * 0.48f
+            Image(
+                painter = painterResource(theme.image),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = BiasAlignment(0f, theme.focusY),
+                modifier = Modifier.fillMaxWidth().height(header),
+            )
+            Box(
+                Modifier.fillMaxWidth().height(header).background(
+                    Brush.verticalGradient(0.6f to Color.Transparent, 1f to theme.background)
+                )
+            )
+
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Spacer(Modifier.height(header * 0.8f))
+
+                SettingCard(
+                    theme, Icons.Default.Terminal, "Порт", port.toString(),
+                    action = Icons.Default.Edit, actionLabel = "Изменить порт",
+                    valueSize = 22,
+                    onClick = { if (!running) { editing = Editing.Port } else { toastStopFirst(context) } },
+                    onAction = { if (!running) { editing = Editing.Port } else { toastStopFirst(context) } },
+                )
+                SettingCard(
+                    theme, Icons.Default.Lock, "Secret (необязательно)", "•".repeat(10),
+                    action = Icons.Default.ContentCopy, actionLabel = "Копировать secret",
+                    onClick = { if (!running) { editing = Editing.Secret } else { toastStopFirst(context) } },
+                    onAction = { copy(context, secret, "Secret скопирован") },
+                )
+                SettingCard(
+                    theme, Icons.Default.Link, "Proxy-ссылка",
+                    link.ifBlank { "Появится после запуска" },
+                    action = Icons.Default.ContentCopy, actionLabel = "Копировать ссылку",
+                    onClick = null,
+                    onAction = { if (link.isNotBlank()) copy(context, link, "Ссылка скопирована") },
+                )
+
+                Spacer(Modifier.height(4.dp))
+                MainButton(
+                    theme,
+                    icon = if (running) Icons.AutoMirrored.Filled.Send else Icons.Default.PlayArrow,
+                    text = when {
+                        !running -> "Запустить"
+                        link.isBlank() -> "Запуск…"
+                        else -> "Открыть в Telegram"
+                    },
+                ) {
+                    if (!running) {
+                        ProxyService.lastError = null
+                        ContextCompat.startForegroundService(context, Intent(context, ProxyService::class.java))
+                        running = true
+                    } else if (link.isNotBlank()) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                            .onFailure { Toast.makeText(context, "Telegram не найден", Toast.LENGTH_SHORT).show() }
+                    }
+                }
+
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HorizontalDivider(Modifier.weight(1f), color = theme.muted.copy(alpha = 0.2f))
+                    Icon(Icons.Default.Group, null, tint = theme.muted, modifier = Modifier.padding(horizontal = 12.dp))
+                    Text("Активных подключений: ", color = theme.muted, fontSize = 15.sp)
+                    Text(active.toString(), color = TextPrimary, fontSize = 15.sp)
+                    HorizontalDivider(Modifier.weight(1f).padding(start = 12.dp), color = theme.muted.copy(alpha = 0.2f))
+                }
+            }
+
+            Row(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (running) RoundButton(theme, Icons.Default.Stop, "Остановить") { stop() }
+                RoundButton(theme, Icons.Default.Settings, "Настройки") { showThemes = true }
+            }
+        }
+
+        if (showThemes) {
+            ModalBottomSheet(onDismissRequest = { showThemes = false }, containerColor = theme.card) {
+                Text(
+                    "Оформление",
+                    Modifier.padding(horizontal = 20.dp),
+                    fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                )
+                ThemePicker(theme) {
+                    theme = it
+                    settings.theme = it
+                }
+            }
+        }
+
+        editing?.let { target ->
+            EditDialog(
+                target = target,
+                initial = if (target == Editing.Port) port.toString() else secret,
+                newSecret = settings::newSecret,
+                onDismiss = { editing = null },
+            ) { value ->
+                if (target == Editing.Port) {
+                    port = value.toInt()
+                    settings.port = port
+                } else {
+                    secret = value
+                    settings.secret = value
+                }
+                editing = null
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingCard(
+    theme: AppTheme,
+    icon: ImageVector,
+    label: String,
+    value: String,
+    action: ImageVector,
+    actionLabel: String,
+    onClick: (() -> Unit)?,
+    onAction: () -> Unit,
+    valueSize: Int = 14,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(theme.card.copy(alpha = 0.92f))
+            .border(BorderStroke(1.dp, theme.muted.copy(alpha = 0.14f)), shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = theme.accent, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = theme.muted, fontSize = 13.sp)
+            Text(value, color = TextPrimary, fontSize = valueSize.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(onClick = onAction) { Icon(action, actionLabel, tint = theme.accent) }
+    }
+}
+
+@Composable
+private fun MainButton(theme: AppTheme, icon: ImageVector, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(listOf(theme.buttonStart, theme.buttonEnd)))
+            .clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Color.White)
+        Spacer(Modifier.width(16.dp))
+        Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun RoundButton(theme: AppTheme, icon: ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick, Modifier.clip(CircleShape).background(theme.card.copy(alpha = 0.7f))) {
+        Icon(icon, label, tint = TextPrimary)
+    }
+}
+
+@Composable
+private fun ThemePicker(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(AppTheme.entries) { item ->
+            Column(
+                Modifier.width(92.dp).clickable { onSelect(item) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val shape = RoundedCornerShape(16.dp)
+                Image(
+                    painter = painterResource(item.image),
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    alignment = BiasAlignment(0f, item.focusY),
+                    modifier = Modifier
+                        .size(width = 92.dp, height = 130.dp)
+                        .clip(shape)
+                        .border(2.dp, if (item == selected) item.accent else Color.Transparent, shape),
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.size(12.dp).clip(CircleShape).background(item.accent))
+                Text(item.title, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditDialog(
+    target: Editing,
+    initial: String,
+    newSecret: () -> String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var value by remember { mutableStateOf(initial) }
+    val isPort = target == Editing.Port
+    val valid = if (isPort) {
+        value.toIntOrNull() in 1024..65535
+    } else {
+        value.length == 32 && value.all { it in "0123456789abcdefABCDEF" }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isPort) "Порт" else "Secret") },
+        text = {
+            Column {
                 OutlinedTextField(
                     value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier.weight(1f),
-                    label = { Text(label) },
+                    onValueChange = { value = it.trim() },
                     singleLine = true,
-                    visualTransformation = if (keyboardSecret && !secretVisible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent, unfocusedBorderColor = Color.Transparent, focusedBorderColor = Color.Transparent)
+                    isError = !valid,
+                    keyboardOptions = KeyboardOptions(keyboardType = if (isPort) KeyboardType.Number else KeyboardType.Ascii),
+                    supportingText = { Text(if (isPort) "От 1024 до 65535" else "32 символа: 0–9, a–f") },
                 )
-                if (keyboardSecret) {
-                    IconButton(onClick = onToggleSecret ?: {}) { Icon(Icons.Default.VisibilityOff, "Показать secret", tint = Purple) }
-                } else {
-                    Icon(Icons.Default.Edit, null, tint = Purple, modifier = Modifier.size(26.dp))
-                }
+                if (!isPort) TextButton({ value = newSecret() }) { Text("Сгенерировать новый") }
             }
-        }
-    }
+        },
+        confirmButton = { TextButton({ onSave(value) }, enabled = valid) { Text("Сохранить") } },
+        dismissButton = { TextButton(onDismiss) { Text("Отмена") } },
+    )
+}
 
-    @Composable
-    private fun CopyCard(value: String, onCopy: () -> Unit) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Lavender), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(value, modifier = Modifier.weight(1f), fontSize = 16.sp, color = TextSecondary)
-                IconButton(onClick = onCopy) { Icon(Icons.Default.ContentCopy, "Копировать", tint = Purple) }
-            }
-        }
-    }
+private fun toastStopFirst(context: Context) =
+    Toast.makeText(context, "Сначала остановите прокси", Toast.LENGTH_SHORT).show()
 
-    @Composable
-    private fun ConnectionsCard(active: Long) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Lavender), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Group, null, tint = Purple, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.width(16.dp))
-                Text("Активных подключений: $active", fontSize = 17.sp, color = TextSecondary)
-            }
-        }
-    }
-
-    private fun copy(context: android.content.Context, value: String, message: String) {
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Vereteno", value))
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-    }
+private fun copy(context: Context, value: String, message: String) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Vereteno", value))
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
