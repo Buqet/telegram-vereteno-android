@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -131,9 +130,9 @@ class MainActivity : ComponentActivity() {
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        Color(0x66060413),
-                                        Color(0x99060413),
-                                        Color(0xDD060413)
+                                        Color(0x55060413),
+                                        Color(0xAA060413),
+                                        Color(0xF5060413)
                                     )
                                 )
                             )
@@ -145,9 +144,32 @@ class MainActivity : ComponentActivity() {
                             .padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Header(onSettings = {
-                            Toast.makeText(context, "Настройки появятся в следующей версии", Toast.LENGTH_SHORT).show()
-                        })
+                        Spacer(Modifier.height(64.dp))
+                        Button(
+                            onClick = {
+                                if (running) {
+                                    context.stopService(Intent(context, ProxyService::class.java))
+                                    running = false
+                                } else {
+                                    val intent = Intent(context, ProxyService::class.java).apply {
+                                        putExtra("port", port.toIntOrNull() ?: 1443)
+                                        putExtra("secret", secretInput)
+                                    }
+                                    ContextCompat.startForegroundService(context, intent)
+                                    running = true
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .width(220.dp)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                        ) {
+                            Icon(if (running) Icons.Default.Power else Icons.Default.Radio, null, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (running) "Остановить" else "Запустить", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         StatusCard(running = running, port = port)
                         InputCard(
                             icon = Icons.Default.Power,
@@ -165,29 +187,6 @@ class MainActivity : ComponentActivity() {
                             secretVisible = secretVisible,
                             onToggleSecret = { secretVisible = !secretVisible }
                         )
-                        Button(
-                            onClick = {
-                                if (running) {
-                                    context.stopService(Intent(context, ProxyService::class.java))
-                                    running = false
-                                } else {
-                                    val intent = Intent(context, ProxyService::class.java).apply {
-                                        putExtra("port", port.toIntOrNull() ?: 1443)
-                                        putExtra("secret", secretInput)
-                                    }
-                                    ContextCompat.startForegroundService(context, intent)
-                                    running = true
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(58.dp),
-                            shape = RoundedCornerShape(30.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Purple)
-                        ) {
-                            Icon(if (running) Icons.Default.Power else Icons.Default.Radio, null)
-                            Spacer(Modifier.width(12.dp))
-                            Text(if (running) "Остановить" else "Запустить", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        }
-
                         if (generatedSecret.isNotBlank()) {
                             Text("Сгенерированный secret", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                             CopyCard(
@@ -204,8 +203,8 @@ class MainActivity : ComponentActivity() {
                                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(primaryLink))) }
                                         .onFailure { Toast.makeText(context, "Telegram не найден", Toast.LENGTH_SHORT).show() }
                                 },
-                                modifier = Modifier.fillMaxWidth().height(54.dp),
-                                shape = RoundedCornerShape(28.dp),
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(23.dp),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Purple)
                             ) {
@@ -218,24 +217,6 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(18.dp))
                     }
                 }
-            }
-        }
-    }
-
-    @Composable
-    private fun Header(onSettings: () -> Unit) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Box(
-                Modifier.size(72.dp).clip(CircleShape).background(Purple),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.Radio, null, tint = Color.White, modifier = Modifier.size(42.dp)) }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Vereteno", fontSize = 31.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text("Прокси работает", fontSize = 18.sp, color = TextSecondary)
-            }
-            IconButton(onClick = onSettings, modifier = Modifier.size(52.dp).clip(CircleShape).background(Color(0x661F1240))) {
-                Icon(Icons.Default.Settings, "Настройки", tint = PurpleDark)
             }
         }
     }
