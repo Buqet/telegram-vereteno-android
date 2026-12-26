@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VERETENO_KEYSTORE_BASE64: ${{ secrets.VERETENO_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,12 +34,13 @@ jobs:
       - name: Restore release signing key
         if: ${{ env.VERETENO_KEYSTORE_BASE64 != '' }}
         env:
-          VERETENO_KEYSTORE_BASE64: ${{ secrets.VERETENO_KEYSTORE_BASE64 }}
+          VERETENO_KEYSTORE_PASSWORD: ${{ secrets.VERETENO_KEYSTORE_PASSWORD }}
+          VERETENO_KEY_ALIAS: ${{ secrets.VERETENO_KEY_ALIAS }}
         run: |
           echo "$VERETENO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vereteno-release.keystore"
           echo "VERETENO_KEYSTORE=$RUNNER_TEMP/vereteno-release.keystore" >> "$GITHUB_ENV"
-          echo "VERETENO_KEYSTORE_PASSWORD=${{ secrets.VERETENO_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "VERETENO_KEY_ALIAS=${{ secrets.VERETENO_KEY_ALIAS || 'vereteno' }}" >> "$GITHUB_ENV"
+          echo "VERETENO_KEYSTORE_PASSWORD=$VERETENO_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "VERETENO_KEY_ALIAS=${VERETENO_KEY_ALIAS:-vereteno}" >> "$GITHUB_ENV"
       - name: Build signed debug and release APKs
         run: gradle assembleDebug assembleRelease --no-daemon
       - name: Verify release APK signatures
@@ -49,6 +52,7 @@ jobs:
             "$APKSIGNER" verify "$apk"
           done
       - name: Publish GitHub release
+        if: ${{ startsWith(github.ref, 'refs/tags/android-v') && env.VERETENO_KEYSTORE != '' }}
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/**/*.apk
