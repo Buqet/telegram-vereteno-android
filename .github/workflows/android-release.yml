@@ -30,7 +30,7 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk
       - name: Restore release signing key
-        if: ${{ secrets.VERETENO_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.VERETENO_KEYSTORE_BASE64 != '' }}
         env:
           VERETENO_KEYSTORE_BASE64: ${{ secrets.VERETENO_KEYSTORE_BASE64 }}
         run: |
@@ -41,7 +41,7 @@ jobs:
       - name: Build signed debug and release APKs
         run: gradle assembleDebug assembleRelease --no-daemon
       - name: Verify release APK signatures
-        if: ${{ secrets.VERETENO_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.VERETENO_KEYSTORE != '' }}
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           for apk in app/build/outputs/apk/release/*.apk; do
