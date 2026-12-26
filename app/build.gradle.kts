@@ -5,15 +5,32 @@ plugins {
 }
 
 android { namespace = "com.buqet.vereteno"; compileSdk = 35
-    defaultConfig { applicationId = "com.buqet.vereteno"; minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "0.2.0" }
+    defaultConfig { applicationId = "com.buqet.vereteno"; minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "0.2.1" }
     buildFeatures { compose = true; prefab = true }
     packaging { jniLibs { useLegacyPackaging = false } }
+    signingConfigs {
+        if (System.getenv("VERETENO_KEYSTORE") != null) {
+            create("release") {
+                storeFile = file(System.getenv("VERETENO_KEYSTORE"))
+                storePassword = System.getenv("VERETENO_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VERETENO_KEY_ALIAS") ?: "vereteno"
+                keyPassword = System.getenv("VERETENO_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            if (System.getenv("VERETENO_KEYSTORE") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
     splits {
         abi {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = false
+            isUniversalApk = true
         }
     }
 }

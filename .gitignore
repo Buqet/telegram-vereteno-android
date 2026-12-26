@@ -7,3 +7,7 @@
 app/src/main/jniLibs/
 native/target/
 .DS_Store
+*.keystore
+*.jks
+keystore.properties
+release-password.txt
