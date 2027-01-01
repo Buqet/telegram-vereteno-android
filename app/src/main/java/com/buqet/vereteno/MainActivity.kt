@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -156,24 +155,21 @@ private fun VeretenoScreen() {
                 )
 
                 Spacer(Modifier.height(4.dp))
-                MainButton(
+                SplitButton(
                     theme,
-                    icon = if (running) Icons.AutoMirrored.Filled.Send else Icons.Default.PlayArrow,
-                    text = when {
-                        !running -> "Запустить"
-                        link.isBlank() -> "Запуск…"
-                        else -> "Открыть в Telegram"
-                    },
-                ) {
-                    if (!running) {
+                    running = running,
+                    ready = link.isNotBlank(),
+                    onStart = {
                         ProxyService.lastError = null
                         ContextCompat.startForegroundService(context, Intent(context, ProxyService::class.java))
                         running = true
-                    } else if (link.isNotBlank()) {
+                    },
+                    onOpen = {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
                             .onFailure { Toast.makeText(context, "Telegram не найден", Toast.LENGTH_SHORT).show() }
-                    }
-                }
+                    },
+                    onStop = { stop() },
+                )
 
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 14.dp),
@@ -191,7 +187,6 @@ private fun VeretenoScreen() {
                 Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (running) RoundButton(theme, Icons.Default.Stop, "Остановить") { stop() }
                 RoundButton(theme, Icons.Default.Settings, "Настройки") { showThemes = true }
             }
         }
@@ -260,24 +255,6 @@ private fun SettingCard(
             Text(value, color = TextPrimary, fontSize = valueSize.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = onAction) { Icon(action, actionLabel, tint = theme.accent) }
-    }
-}
-
-@Composable
-private fun MainButton(theme: AppTheme, icon: ImageVector, text: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.horizontalGradient(listOf(theme.buttonStart, theme.buttonEnd)))
-            .clickable(onClick = onClick),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = Color.White)
-        Spacer(Modifier.width(16.dp))
-        Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
     }
 }
 
