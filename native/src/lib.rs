@@ -32,7 +32,9 @@ pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStart(
 
 #[no_mangle]
 pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStop(_env: JNIEnv, _class: JClass) {
-    if let Some(handle) = HANDLE.lock().unwrap().take() { runtime().block_on(handle.stop()); }
+    // Отпускаем блокировку до ожидания, чтобы опрос статуса из UI не зависал.
+    let handle = HANDLE.lock().unwrap().take();
+    if let Some(handle) = handle { runtime().block_on(handle.stop()); }
 }
 
 #[no_mangle]

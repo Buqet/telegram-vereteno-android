@@ -7,11 +7,16 @@ import android.app.Service
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
+import java.util.concurrent.Executors
 
 class ProxyService : Service() {
     private var lastNetwork: Network? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var destroyed = false
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -32,7 +37,12 @@ class ProxyService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastError = null
         startForeground(NOTIFICATION_ID, notification("Прокси запускается"))
-        Thread {
+        lifecycle.execute {
+            // Повторная команда не должна запускать второй прокси.
+            if (NativeBridge.status() == 1) {
+                updateNotification("Прокси работает")
+                return@execute
+            }
             try {
                 val settings = Settings(this)
                 val links = NativeBridge.start(settings.port, settings.secret)
@@ -43,13 +53,15 @@ class ProxyService : Service() {
                 updateNotification("Ошибка запуска: ${error.message ?: error.javaClass.simpleName}")
                 stopSelf()
             }
-        }.start()
+        }
         return START_STICKY
     }
 
     override fun onDestroy() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
-        NativeBridge.stop()
+        destroyed = true
+        // Выполнится после незавершённого запуска и не займёт главный поток.
+        lifecycle.execute { NativeBridge.stop() }
         super.onDestroy()
     }
 
@@ -62,10 +74,18 @@ class ProxyService : Service() {
         .setOngoing(true)
         .build()
 
-    private fun updateNotification(text: String) = getSystemService(NotificationManager::class.java)
-        .notify(NOTIFICATION_ID, notification(text))
+    private fun updateNotification(text: String) {
+        // На главном потоке, чтобы не вернуть уведомление после остановки службы.
+        mainHandler.post {
+            if (!destroyed) getSystemService(NotificationManager::class.java)
+                .notify(NOTIFICATION_ID, notification(text))
+        }
+    }
 
     companion object {
+        /** Один поток на все экземпляры службы: запуски и остановки идут по очереди. */
+        private val lifecycle = Executors.newSingleThreadExecutor()
+
         /** Ошибка последнего запуска, её читает экран. */
         @Volatile var lastError: String? = null
         private const val CHANNEL = "vereteno_proxy"
