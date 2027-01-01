@@ -11,6 +11,8 @@ object NativeBridge {
 
     fun stop() = runCatching { if (loadError == null) nativeStop() }
 
+    fun networkChanged() = runCatching { if (loadError == null) nativeNetworkChanged() }
+
     fun status(): Int = runCatching { if (loadError == null) nativeStatus() else 0 }.getOrDefault(0)
 
     fun activeConnections(): Long = runCatching {
@@ -23,6 +25,7 @@ object NativeBridge {
 
     private external fun nativeStart(port: Int, secret: String): String
     private external fun nativeStop()
+    private external fun nativeNetworkChanged()
     private external fun nativeStatus(): Int
     private external fun nativeActiveConnections(): Long
     private external fun nativeLinks(): String

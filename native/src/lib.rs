@@ -36,6 +36,11 @@ pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStop(_env: JNI
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeNetworkChanged(_env: JNIEnv, _class: JClass) {
+    if let Some(handle) = HANDLE.lock().unwrap().as_ref() { runtime().block_on(handle.network_changed()); }
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_buqet_vereteno_NativeBridge_nativeStatus(_env: JNIEnv, _class: JClass) -> jint {
     if HANDLE.lock().unwrap().is_some() { 1 } else { 0 }
 }
