@@ -5,7 +5,7 @@ plugins {
 }
 
 android { namespace = "com.buqet.vereteno"; compileSdk = 35
-    defaultConfig { applicationId = "com.buqet.vereteno"; minSdk = 26; targetSdk = 35; versionCode = 4; versionName = "0.2.2" }
+    defaultConfig { applicationId = "com.buqet.vereteno"; minSdk = 26; targetSdk = 35; versionCode = 5; versionName = "0.2.3" }
     buildFeatures { compose = true; prefab = true }
     packaging { jniLibs { useLegacyPackaging = false } }
     signingConfigs {
