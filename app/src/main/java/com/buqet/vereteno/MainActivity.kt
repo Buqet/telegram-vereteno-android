@@ -74,6 +74,8 @@ private fun VeretenoScreen() {
     var editing by remember { mutableStateOf<Editing?>(null) }
     var showThemes by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) { preloadThumbnails(context.resources) }
+
     fun stop() {
         context.stopService(Intent(context, ProxyService::class.java))
         running = false
@@ -277,12 +279,9 @@ private fun ThemePicker(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val shape = RoundedCornerShape(16.dp)
-                Image(
-                    painter = painterResource(item.image),
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    alignment = BiasAlignment(0f, item.focusY),
-                    modifier = Modifier
+                ThemeThumbnail(
+                    item,
+                    Modifier
                         .size(width = 92.dp, height = 130.dp)
                         .clip(shape)
                         .border(2.dp, if (item == selected) item.accent else Color.Transparent, shape),
